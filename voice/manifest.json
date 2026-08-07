@@ -1,0 +1,19 @@
+{
+  "name": "SafeLift Voice — Live Transcription with Speaker Separation",
+  "short_name": "SafeLift Voice",
+  "description": "Record conversations, transcribe them live, and tell speakers apart — entirely on your device.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f0f4f8",
+  "theme_color": "#1e40af",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

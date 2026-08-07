@@ -1,0 +1,13 @@
+{
+  "name": "safelift-voice",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Record conversations, transcribe them live, and tell speakers apart — entirely in the browser.",
+  "scripts": {
+    "test": "node test/run-tests.js",
+    "test:browser": "node test/browser-check.js",
+    "start": "npx http-server . -p 8080 -c-1"
+  },
+  "keywords": ["speech-to-text", "diarization", "speaker-recognition", "mfcc", "pwa"],
+  "license": "MIT"
+}
