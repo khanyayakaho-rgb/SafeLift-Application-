@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1e40af">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="description" content="SafeLift Voice — record conversations, transcribe them live, and tell speakers apart.">
+  <title>SafeLift Voice — Live Transcription with Speaker Separation</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="mark" aria-hidden="true">
+      <span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span>
+    </div>
+    <div class="brand-text">
+      <h1>SafeLift Voice</h1>
+      <p>Record, transcribe live, and tell speakers apart</p>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs" role="tablist">
+    <button class="tab is-active" data-view="record" role="tab" aria-selected="true">Record</button>
+    <button class="tab" data-view="library" role="tab" aria-selected="false">Library</button>
+    <button class="tab" data-view="voices" role="tab" aria-selected="false">Voices</button>
+    <button class="tab" data-view="settings" role="tab" aria-selected="false">Settings</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ============================ RECORD ============================ -->
+  <section class="view is-active" id="view-record" role="tabpanel">
+    <div class="banner banner-warn" id="support-banner" hidden></div>
+
+    <div class="card record-card">
+      <button id="btn-record" class="record-btn" aria-label="Start recording">
+        <span class="record-icon"></span>
+      </button>
+      <div class="record-meta">
+        <div class="timer" id="timer">00:00</div>
+        <div class="status-line" id="rec-status">Ready to record</div>
+        <div class="meter" aria-hidden="true"><div class="meter-fill" id="meter-fill"></div></div>
+      </div>
+      <div class="record-actions">
+        <button class="btn" id="btn-pause" disabled>Pause</button>
+        <button class="btn btn-primary" id="btn-stop" disabled>Stop &amp; save</button>
+      </div>
+    </div>
+
+    <div class="calibration" id="calibration" hidden>
+      <div class="calibration-bar"><div class="calibration-fill" id="calibration-fill"></div></div>
+      <p>Listening to the room to work out how your microphone colours every
+         voice. Speaker labels settle once this finishes.</p>
+    </div>
+
+    <div class="card" id="speakers-card" hidden>
+      <div class="card-head">
+        <h2>Speakers</h2>
+        <div class="card-actions">
+          <button class="btn btn-sm" id="btn-refine" disabled
+                  title="Re-cluster the whole recording now that all of it has been heard">
+            Refine speakers
+          </button>
+        </div>
+      </div>
+      <div class="speakers-bar" id="speakers-bar"></div>
+      <canvas class="timeline" id="timeline" height="56"></canvas>
+      <p class="hint" id="speakers-hint"></p>
+    </div>
+
+    <div class="card" id="player-card" hidden>
+      <div class="card-head"><h2>Playback</h2>
+        <div class="card-actions"><span class="chip-muted" id="player-name"></span></div>
+      </div>
+      <audio id="audio" controls preload="metadata"></audio>
+    </div>
+
+    <div class="card transcript-card">
+      <div class="card-head">
+        <h2>Transcript</h2>
+        <div class="card-actions">
+          <button class="btn btn-sm" id="btn-copy">Copy</button>
+          <button class="btn btn-sm" id="btn-export-txt">.txt</button>
+          <button class="btn btn-sm" id="btn-export-srt">.srt</button>
+          <button class="btn btn-sm" id="btn-export-json">.json</button>
+        </div>
+      </div>
+      <div class="transcript" id="transcript">
+        <p class="empty" id="transcript-empty">
+          Press record and start talking. Text appears as you speak, and each
+          turn is tagged with the voice it came from.
+        </p>
+      </div>
+      <div class="interim" id="interim" hidden><span class="interim-dot"></span><span id="interim-text"></span></div>
+    </div>
+  </section>
+
+  <!-- ============================ LIBRARY =========================== -->
+  <section class="view" id="view-library" role="tabpanel">
+    <div class="card">
+      <div class="card-head">
+        <h2>Saved recordings</h2>
+        <div class="card-actions"><span class="chip-muted" id="storage-usage"></span></div>
+      </div>
+      <div id="session-list" class="session-list">
+        <p class="empty">Nothing saved yet. Recordings you stop are kept on this device.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================= VOICES =========================== -->
+  <section class="view" id="view-voices" role="tabpanel">
+    <div class="card">
+      <div class="card-head">
+        <h2>Known voices</h2>
+        <div class="card-actions">
+          <button class="btn btn-primary btn-sm" id="btn-enroll">Add a voice</button>
+        </div>
+      </div>
+      <p class="hint">
+        Record a short sample of someone speaking and give it a name. In later
+        recordings their turns are labelled with that name instead of
+        "Speaker&nbsp;1". Works best when you enroll on the same microphone you
+        record with.
+      </p>
+      <div id="profile-list" class="profile-list">
+        <p class="empty">No voices enrolled yet.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ SETTINGS ========================== -->
+  <section class="view" id="view-settings" role="tabpanel">
+    <div class="card">
+      <div class="card-head"><h2>Transcription</h2></div>
+      <label class="field">
+        <span class="field-label">Spoken language</span>
+        <select id="set-lang"></select>
+        <span class="field-hint">The recogniser listens for one language at a time.</span>
+      </label>
+      <label class="field field-check">
+        <input type="checkbox" id="set-transcribe" checked>
+        <span><strong>Transcribe while recording</strong>
+          <span class="field-hint">Turn off to record and separate speakers without sending audio to the browser's speech service.</span>
+        </span>
+      </label>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Speaker separation</h2></div>
+      <label class="field">
+        <span class="field-label">Sensitivity <output id="set-threshold-out"></output></span>
+        <input type="range" id="set-threshold" min="0.45" max="0.9" step="0.01">
+        <span class="field-hint">
+          Lower merges similar voices into one speaker; higher splits them more
+          eagerly. If one person keeps turning into two, lower it.
+        </span>
+      </label>
+      <label class="field">
+        <span class="field-label">Maximum speakers <output id="set-max-out"></output></span>
+        <input type="range" id="set-max" min="2" max="8" step="1">
+        <span class="field-hint">A hard cap — no more labels than this will ever be created.</span>
+      </label>
+      <label class="field field-check">
+        <input type="checkbox" id="set-autorefine" checked>
+        <span><strong>Refine automatically when recording stops</strong>
+          <span class="field-hint">Re-clusters the whole recording once it can be heard end to end, which is more accurate than the live pass.</span>
+        </span>
+      </label>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Microphone</h2></div>
+      <label class="field field-check">
+        <input type="checkbox" id="set-ec" checked>
+        <span><strong>Echo cancellation</strong>
+          <span class="field-hint">Keeps speaker output from being recorded back in. Leave on for laptops.</span>
+        </span>
+      </label>
+      <label class="field field-check">
+        <input type="checkbox" id="set-ns">
+        <span><strong>Noise suppression</strong>
+          <span class="field-hint">Helps in loud rooms, but it reshapes voices and can weaken speaker separation.</span>
+        </span>
+      </label>
+      <label class="field field-check">
+        <input type="checkbox" id="set-agc">
+        <span><strong>Automatic gain control</strong>
+          <span class="field-hint">Levels out loudness. Off by default so quiet and loud talkers stay distinguishable.</span>
+        </span>
+      </label>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>About</h2></div>
+      <p class="hint">
+        Audio, transcripts and voice profiles are stored on this device only.
+        Speaker separation runs entirely in the page. Live transcription uses
+        the browser's built-in speech recogniser, which in Chrome sends audio to
+        Google's speech service — switch it off above if that is not acceptable
+        for what you are recording.
+      </p>
+      <div class="card-actions" style="margin-top:12px">
+        <button class="btn btn-danger btn-sm" id="btn-wipe">Delete all local data</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toasts" id="toasts"></div>
+
+<div class="modal-backdrop" id="modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <h3 id="modal-title"></h3>
+    <div id="modal-body"></div>
+    <div class="modal-actions" id="modal-actions"></div>
+  </div>
+</div>
+
+<script src="dsp.js"></script>
+<script src="diarizer.js"></script>
+<script src="recorder.js"></script>
+<script src="transcriber.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+</script>
+</body>
+</html>
